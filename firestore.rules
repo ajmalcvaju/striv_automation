@@ -1,0 +1,82 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isAdmin() {
+      return isSignedIn() && (
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid)) ||
+        (request.auth.token.email != null &&
+          exists(/databases/$(database)/documents/admins/$(request.auth.token.email)))
+      );
+    }
+
+    // Publicly readable catalog & site content; write restricted to admins
+    match /products/{document=**} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    match /categories/{document=**} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    match /services/{document=**} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    match /projects/{document=**} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    match /industries/{document=**} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    match /testimonials/{document=**} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    match /faqs/{document=**} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    match /siteSettings/{document=**} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    // Media metadata: readable for public website rendering, writable only by admins
+    match /media/{document=**} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    // Enquiries: created via Next.js server API (Admin SDK) or validated public create;
+    // reading, updating, deleting strictly restricted to admins
+    match /enquiries/{enquiryId} {
+      allow create: if request.resource.data.keys().hasAll([
+          'name', 'companyName', 'email', 'phone', 'industry', 'solution', 'description', 'status', 'createdAt'
+        ])
+        && request.resource.data.status == 'new'
+        && request.resource.data.name is string
+        && request.resource.data.email is string;
+      allow read, update, delete: if isAdmin();
+    }
+
+    // Admin registry: only readable by the signed-in admin themselves; managed via Firebase Console / Admin SDK
+    match /admins/{adminId} {
+      allow read: if isSignedIn() && (request.auth.uid == adminId || request.auth.token.email == adminId);
+      allow write: if false;
+    }
+  }
+}

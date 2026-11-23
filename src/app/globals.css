@@ -1,26 +1,94 @@
 @import "tailwindcss";
 
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --surface-white: #ffffff;
+  --surface-stone: #f5f4ef;
+  --surface-stone-deep: #eceae2;
+  --surface-dark: #071120;
+  --surface-dark-card: #0d1626;
+  --brand-navy: #0a2240;
+  --brand-blue: #0088e0;
+  --brand-blue-bright: #38bdf8;
+  --brand-blue-hover: #0073be;
+  --ink-primary: #0b1526;
+  --ink-secondary: #475569;
+  --ink-muted: #64748b;
+  --border-subtle: #e5e3db;
 }
 
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --color-background: var(--surface-white);
+  --color-foreground: var(--ink-primary);
+  --color-stone-surface: var(--surface-stone);
+  --color-stone-deep: var(--surface-stone-deep);
+  --color-brand-navy: var(--brand-navy);
+  --color-brand-blue: var(--brand-blue);
+  --font-sans: var(--font-manrope), system-ui, -apple-system, sans-serif;
+  --font-display: var(--font-sora), system-ui, -apple-system, sans-serif;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+html {
+  scroll-behavior: smooth;
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background-color: var(--surface-white);
+  color: var(--ink-primary);
+  font-family: var(--font-manrope), system-ui, -apple-system, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  overflow-x: hidden;
+  font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+}
+
+/* Art-directed Display Typography Hierarchy */
+h1,
+h2,
+h3,
+.font-display {
+  font-family: var(--font-sora), system-ui, sans-serif;
+  letter-spacing: -0.025em;
+}
+
+.heading-hero {
+  font-family: var(--font-sora), system-ui, sans-serif;
+  font-size: clamp(1.75rem, 4.6vw, 4.5rem);
+  line-height: 1.08;
+  letter-spacing: -0.035em;
+  font-weight: 700;
+}
+
+.heading-page {
+  font-family: var(--font-sora), system-ui, sans-serif;
+  font-size: clamp(1.65rem, 4vw, 3.75rem);
+  line-height: 1.1;
+  letter-spacing: -0.03em;
+  font-weight: 700;
+}
+
+.heading-section {
+  font-family: var(--font-sora), system-ui, sans-serif;
+  font-size: clamp(1.45rem, 3vw, 2.75rem);
+  line-height: 1.16;
+  letter-spacing: -0.028em;
+  font-weight: 700;
+}
+
+.eyebrow-label {
+  font-family: var(--font-manrope), system-ui, sans-serif;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+
+::selection {
+  background-color: rgba(0, 136, 224, 0.18);
+  color: #0a2240;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
 }
