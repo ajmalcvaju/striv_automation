@@ -87,7 +87,11 @@ export default function RootLayout({
   const webJsonLd = buildWebsiteJsonLd();
 
   return (
-    <html lang="en" className={`${sora.variable} ${manrope.variable}`}>
+    <html
+      lang="en"
+      data-scroll-behavior="smooth"
+      className={`${sora.variable} ${manrope.variable}`}
+    >
       <body className="min-h-screen bg-white text-slate-900 antialiased">
         <script
           type="application/ld+json"
