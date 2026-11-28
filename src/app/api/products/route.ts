@@ -1,7 +1,9 @@
 import { NextRequest, NextResponse } from "next/server";
+import { revalidatePath } from "next/cache";
 import { getFirebaseAdmin, verifyAdminRequest } from "@/lib/firebase/admin";
 import { productSchema } from "@/lib/validations/schemas";
 import { getProducts } from "@/services/content";
+import { SEED_PRODUCTS } from "@/data/seed";
 import { slugify } from "@/lib/utils";
 
 export async function GET() {
@@ -25,6 +27,33 @@ export async function POST(request: NextRequest) {
 
   try {
     const body = await request.json();
+
+    if (body && body.action === "seed") {
+      const batch = db.batch();
+      const now = new Date().toISOString();
+      for (const product of SEED_PRODUCTS) {
+        const { id, ...rest } = product;
+        batch.set(
+          db.collection("products").doc(id),
+          { ...rest, updatedAt: now },
+          { merge: true }
+        );
+      }
+      batch.set(
+        db.collection("siteSettings").doc("seedMeta"),
+        { productsSeeded: true, updatedAt: now },
+        { merge: true }
+      );
+      await batch.commit();
+      revalidatePath("/");
+      revalidatePath("/products");
+      return NextResponse.json({
+        ok: true,
+        seeded: SEED_PRODUCTS.length,
+        message: "Imported all 5 core STRIV products permanently into Firestore.",
+      });
+    }
+
     const parsed = productSchema.safeParse(body);
     if (!parsed.success) {
       return NextResponse.json(
@@ -42,6 +71,9 @@ export async function POST(request: NextRequest) {
     };
 
     const docRef = await db.collection("products").add(data);
+    revalidatePath("/");
+    revalidatePath("/products");
+    revalidatePath(`/products/${slug}`);
     return NextResponse.json({ id: docRef.id, ...data }, { status: 201 });
   } catch (error) {
     console.error("POST /api/products error:", error);
@@ -87,6 +119,9 @@ export async function PATCH(request: NextRequest) {
         { merge: true }
       );
 
+    revalidatePath("/");
+    revalidatePath("/products");
+    revalidatePath(`/products/${slug}`);
     return NextResponse.json({ ok: true });
   } catch (error) {
     console.error("PATCH /api/products error:", error);
@@ -121,6 +156,8 @@ export async function DELETE(request: NextRequest) {
       );
     }
     await db.collection("products").doc(id).delete();
+    revalidatePath("/");
+    revalidatePath("/products");
     return NextResponse.json({ ok: true });
   } catch (error) {
     console.error("DELETE /api/products error:", error);

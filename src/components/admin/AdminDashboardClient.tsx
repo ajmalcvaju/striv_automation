@@ -20,6 +20,7 @@ import {
   LogOut,
   Search,
   Trash2,
+  Pencil,
   Plus,
   Upload,
   Loader2,
@@ -83,7 +84,12 @@ export function AdminDashboardClient() {
   const [enquiryNotes, setEnquiryNotes] = useState("");
   const [enquiryStatus, setEnquiryStatus] = useState<EnquiryStatus>("new");
 
-  // Quick-add forms state
+  // Add / Edit forms state
+  const [editingProductId, setEditingProductId] = useState<string | null>(null);
+  const [editingServiceId, setEditingServiceId] = useState<string | null>(null);
+  const [editingProjectId, setEditingProjectId] = useState<string | null>(null);
+  const [editingFaqId, setEditingFaqId] = useState<string | null>(null);
+
   const [newProduct, setNewProduct] = useState({
     name: "",
     category: "Gate Automation",
@@ -749,8 +755,9 @@ export function AdminDashboardClient() {
               onSubmit={async (e) => {
                 e.preventDefault();
                 const res = await authFetch("/api/products", {
-                  method: "POST",
+                  method: editingProductId ? "PATCH" : "POST",
                   body: JSON.stringify({
+                    ...(editingProductId ? { id: editingProductId } : {}),
                     name: newProduct.name,
                     category: newProduct.category,
                     shortDescription: newProduct.shortDescription,
@@ -771,7 +778,8 @@ export function AdminDashboardClient() {
                   }),
                 });
                 if (res.ok) {
-                  notify("Product added.");
+                  notify(editingProductId ? "Product updated." : "Product added.");
+                  setEditingProductId(null);
                   setNewProduct({
                     name: "",
                     category: "Gate Automation",
@@ -784,14 +792,53 @@ export function AdminDashboardClient() {
                   });
                   loadAllData();
                 } else {
-                  notify("Failed to add product.");
+                  const errData = await res.json().catch(() => ({}));
+                  const detailMsg = errData?.details?.fieldErrors
+                    ? Object.values(errData.details.fieldErrors)
+                        .flat()
+                        .join(", ")
+                    : "";
+                  notify(
+                    detailMsg || errData.error || "Failed to save product."
+                  );
                 }
               }}
               className="space-y-3.5 rounded-2xl bg-white p-6 shadow-xs ring-1 ring-[#E5E3DB] lg:col-span-5"
             >
-              <h2 className="flex items-center gap-2 text-base font-bold text-[#0A2240]">
-                <Plus className="h-4 w-4 text-[#0088E0]" /> Add Product
-              </h2>
+              <div className="flex items-center justify-between">
+                <h2 className="flex items-center gap-2 text-base font-bold text-[#0A2240]">
+                  {editingProductId ? (
+                    <>
+                      <Pencil className="h-4 w-4 text-[#0088E0]" /> Edit Product
+                    </>
+                  ) : (
+                    <>
+                      <Plus className="h-4 w-4 text-[#0088E0]" /> Add Product
+                    </>
+                  )}
+                </h2>
+                {editingProductId && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setEditingProductId(null);
+                      setNewProduct({
+                        name: "",
+                        category: "Gate Automation",
+                        shortDescription: "",
+                        description: "",
+                        image: "/images/product-gate-automation.jpg",
+                        variants: "",
+                        applications: "",
+                        highlights: "",
+                      });
+                    }}
+                    className="text-xs font-semibold text-slate-500 hover:text-[#0A2240]"
+                  >
+                    Cancel
+                  </button>
+                )}
+              </div>
               <input
                 required
                 placeholder="Product name"
@@ -889,14 +936,38 @@ export function AdminDashboardClient() {
                 type="submit"
                 className="w-full rounded-xl bg-[#0A2240] py-2.5 text-sm font-semibold text-white hover:bg-[#0088E0]"
               >
-                Save Product
+                {editingProductId ? "Update Product" : "Save Product"}
               </button>
             </form>
 
             <div className="space-y-3 rounded-2xl bg-white p-6 shadow-xs ring-1 ring-[#E5E3DB] lg:col-span-7">
-              <h2 className="text-base font-bold text-[#0A2240]">
-                Products ({products.length})
-              </h2>
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <h2 className="text-base font-bold text-[#0A2240]">
+                  Products ({products.length})
+                </h2>
+                <button
+                  type="button"
+                  onClick={async () => {
+                    const res = await authFetch("/api/products", {
+                      method: "POST",
+                      body: JSON.stringify({ action: "seed" }),
+                    });
+                    const data = await res.json().catch(() => ({}));
+                    if (res.ok) {
+                      notify(
+                        data.message ||
+                          "All 5 core STRIV products imported into Firestore."
+                      );
+                      loadAllData();
+                    } else {
+                      notify(data.error || "Failed to import core products.");
+                    }
+                  }}
+                  className="rounded-xl bg-[#F5F4EF] px-3.5 py-2 text-xs font-semibold text-[#0A2240] transition-colors hover:bg-[#0088E0] hover:text-white"
+                >
+                  Import 5 Core Products to Firestore
+                </button>
+              </div>
               <div className="divide-y divide-slate-100">
                 {products.map((p) => (
                   <div
@@ -909,22 +980,46 @@ export function AdminDashboardClient() {
                       </p>
                       <p className="text-xs text-slate-500">{p.category}</p>
                     </div>
-                    <button
-                      type="button"
-                      onClick={async () => {
-                        if (!confirm(`Delete ${p.name}?`)) return;
-                        const res = await authFetch(`/api/products?id=${p.id}`, {
-                          method: "DELETE",
-                        });
-                        if (res.ok) {
-                          notify("Product deleted.");
-                          loadAllData();
-                        }
-                      }}
-                      className="rounded-lg p-2 text-slate-400 hover:bg-rose-50 hover:text-rose-600"
-                    >
-                      <Trash2 className="h-4 w-4" />
-                    </button>
+                    <div className="flex items-center gap-1">
+                      <button
+                        type="button"
+                        aria-label={`Edit ${p.name}`}
+                        onClick={() => {
+                          setEditingProductId(p.id);
+                          setNewProduct({
+                            name: p.name || "",
+                            category: p.category || "Gate Automation",
+                            shortDescription: p.shortDescription || "",
+                            description: p.description || "",
+                            image: p.image || "/images/product-gate-automation.jpg",
+                            variants: (p.variants || []).join(", "),
+                            applications: (p.applications || []).join("\n"),
+                            highlights: (p.highlights || []).join("\n"),
+                          });
+                        }}
+                        className="rounded-lg p-2 text-slate-400 hover:bg-[#F5F4EF] hover:text-[#0088E0]"
+                      >
+                        <Pencil className="h-4 w-4" />
+                      </button>
+                      <button
+                        type="button"
+                        aria-label={`Delete ${p.name}`}
+                        onClick={async () => {
+                          if (!confirm(`Delete ${p.name}?`)) return;
+                          const res = await authFetch(`/api/products?id=${p.id}`, {
+                            method: "DELETE",
+                          });
+                          if (res.ok) {
+                            if (editingProductId === p.id) setEditingProductId(null);
+                            notify("Product deleted.");
+                            loadAllData();
+                          }
+                        }}
+                        className="rounded-lg p-2 text-slate-400 hover:bg-rose-50 hover:text-rose-600"
+                      >
+                        <Trash2 className="h-4 w-4" />
+                      </button>
+                    </div>
                   </div>
                 ))}
               </div>
@@ -939,8 +1034,9 @@ export function AdminDashboardClient() {
               onSubmit={async (e) => {
                 e.preventDefault();
                 const res = await authFetch("/api/services", {
-                  method: "POST",
+                  method: editingServiceId ? "PATCH" : "POST",
                   body: JSON.stringify({
+                    ...(editingServiceId ? { id: editingServiceId } : {}),
                     title: newService.title,
                     subtitle: newService.subtitle,
                     shortDescription: newService.shortDescription,
@@ -957,7 +1053,8 @@ export function AdminDashboardClient() {
                   }),
                 });
                 if (res.ok) {
-                  notify("Solution added.");
+                  notify(editingServiceId ? "Solution updated." : "Solution added.");
+                  setEditingServiceId(null);
                   setNewService({
                     title: "",
                     subtitle: "",
@@ -968,13 +1065,46 @@ export function AdminDashboardClient() {
                     applications: "",
                   });
                   loadAllData();
+                } else {
+                  const errData = await res.json().catch(() => ({}));
+                  notify(errData.error || "Failed to save solution.");
                 }
               }}
               className="space-y-3.5 rounded-2xl bg-white p-6 shadow-xs ring-1 ring-[#E5E3DB] lg:col-span-5"
             >
-              <h2 className="text-base font-bold text-[#0A2240]">
-                Add Solution
-              </h2>
+              <div className="flex items-center justify-between">
+                <h2 className="flex items-center gap-2 text-base font-bold text-[#0A2240]">
+                  {editingServiceId ? (
+                    <>
+                      <Pencil className="h-4 w-4 text-[#0088E0]" /> Edit Solution
+                    </>
+                  ) : (
+                    <>
+                      <Plus className="h-4 w-4 text-[#0088E0]" /> Add Solution
+                    </>
+                  )}
+                </h2>
+                {editingServiceId && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setEditingServiceId(null);
+                      setNewService({
+                        title: "",
+                        subtitle: "",
+                        shortDescription: "",
+                        description: "",
+                        image: "/images/product-shutter-motors.jpg",
+                        benefits: "",
+                        applications: "",
+                      });
+                    }}
+                    className="text-xs font-semibold text-slate-500 hover:text-[#0A2240]"
+                  >
+                    Cancel
+                  </button>
+                )}
+              </div>
               <input
                 required
                 placeholder="Solution title"
@@ -1047,14 +1177,38 @@ export function AdminDashboardClient() {
                 type="submit"
                 className="w-full rounded-xl bg-[#0A2240] py-2.5 text-sm font-semibold text-white hover:bg-[#0088E0]"
               >
-                Save Solution
+                {editingServiceId ? "Update Solution" : "Save Solution"}
               </button>
             </form>
 
             <div className="rounded-2xl bg-white p-6 shadow-xs ring-1 ring-[#E5E3DB] lg:col-span-7">
-              <h2 className="text-base font-bold text-[#0A2240]">
-                Solutions ({services.length})
-              </h2>
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <h2 className="text-base font-bold text-[#0A2240]">
+                  Solutions ({services.length})
+                </h2>
+                <button
+                  type="button"
+                  onClick={async () => {
+                    const res = await authFetch("/api/services", {
+                      method: "POST",
+                      body: JSON.stringify({ action: "seed" }),
+                    });
+                    const data = await res.json().catch(() => ({}));
+                    if (res.ok) {
+                      notify(
+                        data.message ||
+                          "All 4 core solutions imported into Firestore."
+                      );
+                      loadAllData();
+                    } else {
+                      notify(data.error || "Failed to import core solutions.");
+                    }
+                  }}
+                  className="rounded-xl bg-[#F5F4EF] px-3.5 py-2 text-xs font-semibold text-[#0A2240] transition-colors hover:bg-[#0088E0] hover:text-white"
+                >
+                  Import 4 Core Solutions to Firestore
+                </button>
+              </div>
               <div className="mt-3 divide-y divide-slate-100">
                 {services.map((s) => (
                   <div
@@ -1067,22 +1221,45 @@ export function AdminDashboardClient() {
                       </p>
                       <p className="text-xs text-slate-500">{s.subtitle}</p>
                     </div>
-                    <button
-                      type="button"
-                      onClick={async () => {
-                        if (!confirm(`Delete ${s.title}?`)) return;
-                        const res = await authFetch(`/api/services?id=${s.id}`, {
-                          method: "DELETE",
-                        });
-                        if (res.ok) {
-                          notify("Solution deleted.");
-                          loadAllData();
-                        }
-                      }}
-                      className="rounded-lg p-2 text-slate-400 hover:bg-rose-50 hover:text-rose-600"
-                    >
-                      <Trash2 className="h-4 w-4" />
-                    </button>
+                    <div className="flex items-center gap-1">
+                      <button
+                        type="button"
+                        aria-label={`Edit ${s.title}`}
+                        onClick={() => {
+                          setEditingServiceId(s.id);
+                          setNewService({
+                            title: s.title || "",
+                            subtitle: s.subtitle || "",
+                            shortDescription: s.shortDescription || "",
+                            description: s.description || "",
+                            image: s.image || "/images/product-shutter-motors.jpg",
+                            benefits: (s.benefits || []).join("\n"),
+                            applications: (s.applications || []).join("\n"),
+                          });
+                        }}
+                        className="rounded-lg p-2 text-slate-400 hover:bg-[#F5F4EF] hover:text-[#0088E0]"
+                      >
+                        <Pencil className="h-4 w-4" />
+                      </button>
+                      <button
+                        type="button"
+                        aria-label={`Delete ${s.title}`}
+                        onClick={async () => {
+                          if (!confirm(`Delete ${s.title}?`)) return;
+                          const res = await authFetch(`/api/services?id=${s.id}`, {
+                            method: "DELETE",
+                          });
+                          if (res.ok) {
+                            if (editingServiceId === s.id) setEditingServiceId(null);
+                            notify("Solution deleted.");
+                            loadAllData();
+                          }
+                        }}
+                        className="rounded-lg p-2 text-slate-400 hover:bg-rose-50 hover:text-rose-600"
+                      >
+                        <Trash2 className="h-4 w-4" />
+                      </button>
+                    </div>
                   </div>
                 ))}
               </div>
@@ -1097,8 +1274,9 @@ export function AdminDashboardClient() {
               onSubmit={async (e) => {
                 e.preventDefault();
                 const res = await authFetch("/api/projects", {
-                  method: "POST",
+                  method: editingProjectId ? "PATCH" : "POST",
                   body: JSON.stringify({
+                    ...(editingProjectId ? { id: editingProjectId } : {}),
                     title: newProject.title,
                     industry: newProject.industry,
                     location: newProject.location,
@@ -1112,7 +1290,12 @@ export function AdminDashboardClient() {
                   }),
                 });
                 if (res.ok) {
-                  notify("Project case study published.");
+                  notify(
+                    editingProjectId
+                      ? "Project updated."
+                      : "Project case study published."
+                  );
+                  setEditingProjectId(null);
                   setNewProject({
                     title: "",
                     industry: "",
@@ -1123,13 +1306,46 @@ export function AdminDashboardClient() {
                     results: "",
                   });
                   loadAllData();
+                } else {
+                  const errData = await res.json().catch(() => ({}));
+                  notify(errData.error || "Failed to save project.");
                 }
               }}
               className="space-y-3.5 rounded-2xl bg-white p-6 shadow-xs ring-1 ring-[#E5E3DB] lg:col-span-5"
             >
-              <h2 className="text-base font-bold text-[#0A2240]">
-                Publish Verified Project
-              </h2>
+              <div className="flex items-center justify-between">
+                <h2 className="flex items-center gap-2 text-base font-bold text-[#0A2240]">
+                  {editingProjectId ? (
+                    <>
+                      <Pencil className="h-4 w-4 text-[#0088E0]" /> Edit Project
+                    </>
+                  ) : (
+                    <>
+                      <Plus className="h-4 w-4 text-[#0088E0]" /> Publish Verified Project
+                    </>
+                  )}
+                </h2>
+                {editingProjectId && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setEditingProjectId(null);
+                      setNewProject({
+                        title: "",
+                        industry: "",
+                        location: "",
+                        image: "/images/hero-gate.jpg",
+                        overview: "",
+                        solutionImplemented: "",
+                        results: "",
+                      });
+                    }}
+                    className="text-xs font-semibold text-slate-500 hover:text-[#0A2240]"
+                  >
+                    Cancel
+                  </button>
+                )}
+              </div>
               <input
                 required
                 placeholder="Project title"
@@ -1201,7 +1417,7 @@ export function AdminDashboardClient() {
                 type="submit"
                 className="w-full rounded-xl bg-[#0A2240] py-2.5 text-sm font-semibold text-white hover:bg-[#0088E0]"
               >
-                Publish Project
+                {editingProjectId ? "Update Project" : "Publish Project"}
               </button>
             </form>
 
@@ -1226,23 +1442,46 @@ export function AdminDashboardClient() {
                         </p>
                         <p className="text-xs text-slate-500">{p.industry}</p>
                       </div>
-                      <button
-                        type="button"
-                        onClick={async () => {
-                          if (!confirm(`Delete ${p.title}?`)) return;
-                          const res = await authFetch(
-                            `/api/projects?id=${p.id}`,
-                            { method: "DELETE" }
-                          );
-                          if (res.ok) {
-                            notify("Project deleted.");
-                            loadAllData();
-                          }
-                        }}
-                        className="rounded-lg p-2 text-slate-400 hover:bg-rose-50 hover:text-rose-600"
-                      >
-                        <Trash2 className="h-4 w-4" />
-                      </button>
+                      <div className="flex items-center gap-1">
+                        <button
+                          type="button"
+                          aria-label={`Edit ${p.title}`}
+                          onClick={() => {
+                            setEditingProjectId(p.id);
+                            setNewProject({
+                              title: p.title || "",
+                              industry: p.industry || "",
+                              location: p.location || "",
+                              image: p.image || "/images/hero-gate.jpg",
+                              overview: p.overview || "",
+                              solutionImplemented: p.solutionImplemented || "",
+                              results: (p.results || []).join("\n"),
+                            });
+                          }}
+                          className="rounded-lg p-2 text-slate-400 hover:bg-[#F5F4EF] hover:text-[#0088E0]"
+                        >
+                          <Pencil className="h-4 w-4" />
+                        </button>
+                        <button
+                          type="button"
+                          aria-label={`Delete ${p.title}`}
+                          onClick={async () => {
+                            if (!confirm(`Delete ${p.title}?`)) return;
+                            const res = await authFetch(
+                              `/api/projects?id=${p.id}`,
+                              { method: "DELETE" }
+                            );
+                            if (res.ok) {
+                              if (editingProjectId === p.id) setEditingProjectId(null);
+                              notify("Project deleted.");
+                              loadAllData();
+                            }
+                          }}
+                          className="rounded-lg p-2 text-slate-400 hover:bg-rose-50 hover:text-rose-600"
+                        >
+                          <Trash2 className="h-4 w-4" />
+                        </button>
+                      </div>
                     </div>
                   ))}
                 </div>
@@ -1348,11 +1587,15 @@ export function AdminDashboardClient() {
               onSubmit={async (e) => {
                 e.preventDefault();
                 const res = await authFetch("/api/faqs", {
-                  method: "POST",
-                  body: JSON.stringify(newFaq),
+                  method: editingFaqId ? "PATCH" : "POST",
+                  body: JSON.stringify({
+                    ...(editingFaqId ? { id: editingFaqId } : {}),
+                    ...newFaq,
+                  }),
                 });
                 if (res.ok) {
-                  notify("FAQ added.");
+                  notify(editingFaqId ? "FAQ updated." : "FAQ added.");
+                  setEditingFaqId(null);
                   setNewFaq({
                     category: "PRODUCTS",
                     question: "",
@@ -1360,11 +1603,43 @@ export function AdminDashboardClient() {
                     featured: true,
                   });
                   loadAllData();
+                } else {
+                  const errData = await res.json().catch(() => ({}));
+                  notify(errData.error || "Failed to save FAQ.");
                 }
               }}
               className="space-y-3.5 rounded-2xl bg-white p-6 shadow-xs ring-1 ring-[#E5E3DB] lg:col-span-5"
             >
-              <h2 className="text-base font-bold text-[#0A2240]">Add FAQ</h2>
+              <div className="flex items-center justify-between">
+                <h2 className="flex items-center gap-2 text-base font-bold text-[#0A2240]">
+                  {editingFaqId ? (
+                    <>
+                      <Pencil className="h-4 w-4 text-[#0088E0]" /> Edit FAQ
+                    </>
+                  ) : (
+                    <>
+                      <Plus className="h-4 w-4 text-[#0088E0]" /> Add FAQ
+                    </>
+                  )}
+                </h2>
+                {editingFaqId && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setEditingFaqId(null);
+                      setNewFaq({
+                        category: "PRODUCTS",
+                        question: "",
+                        answer: "",
+                        featured: true,
+                      });
+                    }}
+                    className="text-xs font-semibold text-slate-500 hover:text-[#0A2240]"
+                  >
+                    Cancel
+                  </button>
+                )}
+              </div>
               <input
                 required
                 placeholder="Category (e.g. PRODUCTS, B2B & PARTNERSHIPS)"
@@ -1397,14 +1672,37 @@ export function AdminDashboardClient() {
                 type="submit"
                 className="w-full rounded-xl bg-[#0A2240] py-2.5 text-sm font-semibold text-white hover:bg-[#0088E0]"
               >
-                Save FAQ
+                {editingFaqId ? "Update FAQ" : "Save FAQ"}
               </button>
             </form>
 
             <div className="rounded-2xl bg-white p-6 shadow-xs ring-1 ring-[#E5E3DB] lg:col-span-7">
-              <h2 className="text-base font-bold text-[#0A2240]">
-                FAQs ({faqs.length})
-              </h2>
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <h2 className="text-base font-bold text-[#0A2240]">
+                  FAQs ({faqs.length})
+                </h2>
+                <button
+                  type="button"
+                  onClick={async () => {
+                    const res = await authFetch("/api/faqs", {
+                      method: "POST",
+                      body: JSON.stringify({ action: "seed" }),
+                    });
+                    const data = await res.json().catch(() => ({}));
+                    if (res.ok) {
+                      notify(
+                        data.message || "All 9 core FAQs imported into Firestore."
+                      );
+                      loadAllData();
+                    } else {
+                      notify(data.error || "Failed to import core FAQs.");
+                    }
+                  }}
+                  className="rounded-xl bg-[#F5F4EF] px-3.5 py-2 text-xs font-semibold text-[#0A2240] transition-colors hover:bg-[#0088E0] hover:text-white"
+                >
+                  Import 9 Core FAQs to Firestore
+                </button>
+              </div>
               <div className="mt-3 divide-y divide-slate-100">
                 {faqs.map((f) => (
                   <div
@@ -1419,22 +1717,42 @@ export function AdminDashboardClient() {
                         {f.question}
                       </p>
                     </div>
-                    <button
-                      type="button"
-                      onClick={async () => {
-                        if (!confirm("Delete FAQ?")) return;
-                        const res = await authFetch(`/api/faqs?id=${f.id}`, {
-                          method: "DELETE",
-                        });
-                        if (res.ok) {
-                          notify("FAQ deleted.");
-                          loadAllData();
-                        }
-                      }}
-                      className="rounded-lg p-2 text-slate-400 hover:bg-rose-50 hover:text-rose-600"
-                    >
-                      <Trash2 className="h-4 w-4" />
-                    </button>
+                    <div className="flex shrink-0 items-center gap-1">
+                      <button
+                        type="button"
+                        aria-label={`Edit FAQ`}
+                        onClick={() => {
+                          setEditingFaqId(f.id);
+                          setNewFaq({
+                            category: f.category || "PRODUCTS",
+                            question: f.question || "",
+                            answer: f.answer || "",
+                            featured: f.featured ?? true,
+                          });
+                        }}
+                        className="rounded-lg p-2 text-slate-400 hover:bg-[#F5F4EF] hover:text-[#0088E0]"
+                      >
+                        <Pencil className="h-4 w-4" />
+                      </button>
+                      <button
+                        type="button"
+                        aria-label={`Delete FAQ`}
+                        onClick={async () => {
+                          if (!confirm("Delete FAQ?")) return;
+                          const res = await authFetch(`/api/faqs?id=${f.id}`, {
+                            method: "DELETE",
+                          });
+                          if (res.ok) {
+                            if (editingFaqId === f.id) setEditingFaqId(null);
+                            notify("FAQ deleted.");
+                            loadAllData();
+                          }
+                        }}
+                        className="rounded-lg p-2 text-slate-400 hover:bg-rose-50 hover:text-rose-600"
+                      >
+                        <Trash2 className="h-4 w-4" />
+                      </button>
+                    </div>
                   </div>
                 ))}
               </div>

@@ -1,7 +1,9 @@
 import { NextRequest, NextResponse } from "next/server";
+import { revalidatePath } from "next/cache";
 import { getFirebaseAdmin, verifyAdminRequest } from "@/lib/firebase/admin";
 import { serviceSchema } from "@/lib/validations/schemas";
 import { getServices } from "@/services/content";
+import { SEED_SERVICES } from "@/data/seed";
 import { slugify } from "@/lib/utils";
 
 export async function GET() {
@@ -25,6 +27,33 @@ export async function POST(request: NextRequest) {
 
   try {
     const body = await request.json();
+
+    if (body && body.action === "seed") {
+      const batch = db.batch();
+      const now = new Date().toISOString();
+      for (const service of SEED_SERVICES) {
+        const { id, ...rest } = service;
+        batch.set(
+          db.collection("services").doc(id),
+          { ...rest, updatedAt: now },
+          { merge: true }
+        );
+      }
+      batch.set(
+        db.collection("siteSettings").doc("seedMeta"),
+        { servicesSeeded: true, updatedAt: now },
+        { merge: true }
+      );
+      await batch.commit();
+      revalidatePath("/");
+      revalidatePath("/solutions");
+      return NextResponse.json({
+        ok: true,
+        seeded: SEED_SERVICES.length,
+        message: "Imported all 4 core solutions permanently into Firestore.",
+      });
+    }
+
     const parsed = serviceSchema.safeParse(body);
     if (!parsed.success) {
       return NextResponse.json(
@@ -42,6 +71,9 @@ export async function POST(request: NextRequest) {
     };
 
     const docRef = await db.collection("services").add(data);
+    revalidatePath("/");
+    revalidatePath("/solutions");
+    revalidatePath(`/solutions/${slug}`);
     return NextResponse.json({ id: docRef.id, ...data }, { status: 201 });
   } catch (error) {
     console.error("POST /api/services error:", error);

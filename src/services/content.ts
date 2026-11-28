@@ -1,5 +1,6 @@
 import "server-only";
 import { cache } from "react";
+import type { Firestore } from "firebase-admin/firestore";
 import { getFirebaseAdmin } from "@/lib/firebase/admin";
 import {
   DEFAULT_SITE_SETTINGS,
@@ -17,6 +18,28 @@ import {
   ServiceSolution,
   SiteSettings,
 } from "@/types";
+
+async function ensureSeeded(
+  db: Firestore,
+  collectionName: "products" | "services" | "faqs",
+  flagKey: "productsSeeded" | "servicesSeeded" | "faqsSeeded",
+  seedItems: Array<{ id: string } & Record<string, unknown>>
+) {
+  const metaRef = db.collection("siteSettings").doc("seedMeta");
+  const metaSnap = await metaRef.get();
+  if (metaSnap.exists && metaSnap.data()?.[flagKey] === true) {
+    return;
+  }
+
+  const batch = db.batch();
+  for (const item of seedItems) {
+    const { id, ...rest } = item;
+    const docRef = db.collection(collectionName).doc(id);
+    batch.set(docRef, rest, { merge: true });
+  }
+  batch.set(metaRef, { [flagKey]: true }, { merge: true });
+  await batch.commit();
+}
 
 export const getSiteSettings = cache(async (): Promise<SiteSettings> => {
   const { db } = getFirebaseAdmin();
@@ -39,6 +62,12 @@ export const getProducts = cache(async (): Promise<Product[]> => {
   if (!db) return SEED_PRODUCTS;
 
   try {
+    await ensureSeeded(
+      db,
+      "products",
+      "productsSeeded",
+      SEED_PRODUCTS as unknown as Array<{ id: string } & Record<string, unknown>>
+    );
     const snap = await db.collection("products").orderBy("order", "asc").get();
     if (snap.empty) return SEED_PRODUCTS;
     return snap.docs.map((doc) => ({
@@ -62,6 +91,12 @@ export const getServices = cache(async (): Promise<ServiceSolution[]> => {
   if (!db) return SEED_SERVICES;
 
   try {
+    await ensureSeeded(
+      db,
+      "services",
+      "servicesSeeded",
+      SEED_SERVICES as unknown as Array<{ id: string } & Record<string, unknown>>
+    );
     const snap = await db.collection("services").orderBy("order", "asc").get();
     if (snap.empty) return SEED_SERVICES;
     return snap.docs.map((doc) => ({
@@ -120,6 +155,12 @@ export const getFaqs = cache(async (): Promise<FaqItem[]> => {
   if (!db) return SEED_FAQS;
 
   try {
+    await ensureSeeded(
+      db,
+      "faqs",
+      "faqsSeeded",
+      SEED_FAQS as unknown as Array<{ id: string } & Record<string, unknown>>
+    );
     const snap = await db.collection("faqs").orderBy("order", "asc").get();
     if (snap.empty) return SEED_FAQS;
     return snap.docs.map((doc) => ({

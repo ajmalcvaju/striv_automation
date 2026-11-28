@@ -1,7 +1,9 @@
 import { NextRequest, NextResponse } from "next/server";
+import { revalidatePath } from "next/cache";
 import { getFirebaseAdmin, verifyAdminRequest } from "@/lib/firebase/admin";
 import { faqSchema } from "@/lib/validations/schemas";
 import { getFaqs } from "@/services/content";
+import { SEED_FAQS } from "@/data/seed";
 
 export async function GET() {
   const faqs = await getFaqs();
@@ -24,6 +26,33 @@ export async function POST(request: NextRequest) {
 
   try {
     const body = await request.json();
+
+    if (body && body.action === "seed") {
+      const batch = db.batch();
+      const now = new Date().toISOString();
+      for (const faq of SEED_FAQS) {
+        const { id, ...rest } = faq;
+        batch.set(
+          db.collection("faqs").doc(id),
+          { ...rest, updatedAt: now },
+          { merge: true }
+        );
+      }
+      batch.set(
+        db.collection("siteSettings").doc("seedMeta"),
+        { faqsSeeded: true, updatedAt: now },
+        { merge: true }
+      );
+      await batch.commit();
+      revalidatePath("/");
+      revalidatePath("/faqs");
+      return NextResponse.json({
+        ok: true,
+        seeded: SEED_FAQS.length,
+        message: "Imported all 9 core FAQs permanently into Firestore.",
+      });
+    }
+
     const parsed = faqSchema.safeParse(body);
     if (!parsed.success) {
       return NextResponse.json(
@@ -39,6 +68,8 @@ export async function POST(request: NextRequest) {
     };
 
     const docRef = await db.collection("faqs").add(data);
+    revalidatePath("/");
+    revalidatePath("/faqs");
     return NextResponse.json({ id: docRef.id, ...data }, { status: 201 });
   } catch (error) {
     console.error("POST /api/faqs error:", error);
