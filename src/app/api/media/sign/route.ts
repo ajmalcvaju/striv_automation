@@ -2,6 +2,9 @@ import { NextRequest, NextResponse } from "next/server";
 import { verifyAdminRequest } from "@/lib/firebase/admin";
 import { createSignedUploadParams } from "@/lib/cloudinary/server";
 
+export const dynamic = "force-dynamic";
+export const runtime = "nodejs";
+
 export async function POST(request: NextRequest) {
   const auth = await verifyAdminRequest(request);
   if (!auth.authorized) {

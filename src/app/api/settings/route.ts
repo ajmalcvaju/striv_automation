@@ -4,6 +4,7 @@ import { siteSettingsSchema } from "@/lib/validations/schemas";
 import { getSiteSettings } from "@/services/content";
 
 export const dynamic = "force-dynamic";
+export const runtime = "nodejs";
 
 export async function GET() {
   const settings = await getSiteSettings();

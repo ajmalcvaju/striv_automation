@@ -7,6 +7,7 @@ import { SEED_SERVICES } from "@/data/seed";
 import { slugify } from "@/lib/utils";
 
 export const dynamic = "force-dynamic";
+export const runtime = "nodejs";
 
 export async function GET() {
   const services = await getServices();

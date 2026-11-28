@@ -6,6 +6,7 @@ import { getFaqs } from "@/services/content";
 import { SEED_FAQS } from "@/data/seed";
 
 export const dynamic = "force-dynamic";
+export const runtime = "nodejs";
 
 export async function GET() {
   const faqs = await getFaqs();

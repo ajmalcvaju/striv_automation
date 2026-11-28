@@ -2,6 +2,9 @@
   "name": "striv_automation",
   "version": "0.1.0",
   "private": true,
+  "engines": {
+    "node": "22.x"
+  },
   "scripts": {
     "dev": "next dev",
     "build": "next build",
@@ -12,7 +15,7 @@
     "cloudinary": "^2.11.0",
     "clsx": "^2.1.1",
     "firebase": "^13.4.0",
-    "firebase-admin": "^14.5.1",
+    "firebase-admin": "12.7.0",
     "framer-motion": "^14.14.0",
     "lucide-react": "^1.78.0",
     "next": "16.4.6",

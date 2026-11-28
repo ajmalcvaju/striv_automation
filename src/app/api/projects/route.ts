@@ -5,6 +5,7 @@ import { getProjects } from "@/services/content";
 import { slugify } from "@/lib/utils";
 
 export const dynamic = "force-dynamic";
+export const runtime = "nodejs";
 
 export async function GET() {
   const projects = await getProjects();
