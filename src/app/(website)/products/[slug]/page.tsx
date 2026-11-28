@@ -102,7 +102,7 @@ export default async function ProductDetailPage({
               </div>
             </div>
 
-            <div className="lg:col-span-6">
+            <div className="text-center lg:col-span-6 lg:text-left">
               <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[#0088E0]">
                 {product.category}
               </p>
@@ -118,7 +118,7 @@ export default async function ProductDetailPage({
                   <p className="text-xs font-semibold uppercase tracking-[0.12em] text-slate-500">
                     Available Configurations
                   </p>
-                  <div className="mt-2.5 flex flex-wrap gap-2">
+                  <div className="mt-2.5 flex flex-wrap justify-center gap-2 lg:justify-start">
                     {product.variants.map((variant) => (
                       <span
                         key={variant}
@@ -131,7 +131,7 @@ export default async function ProductDetailPage({
                 </div>
               )}
 
-              <div className="mt-8 flex flex-wrap items-center gap-3.5">
+              <div className="mt-8 flex flex-wrap items-center justify-center gap-3.5 lg:justify-start">
                 <a
                   href="#quote-form"
                   className="inline-flex items-center gap-2 rounded-full bg-[#0088E0] px-7 py-3.5 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-[#0073BE]"
@@ -158,15 +158,15 @@ export default async function ProductDetailPage({
       <section className="bg-white py-16 lg:py-24">
         <div className="mx-auto max-w-7xl px-6 lg:px-8">
           <div className="grid grid-cols-1 gap-10 lg:grid-cols-2">
-            <div className="rounded-3xl border border-[#EAE8E0] bg-[#FAF9F6] p-8">
+            <div className="rounded-3xl border border-[#EAE8E0] bg-[#FAF9F6] p-8 text-center sm:text-left">
               <h2 className="text-xl font-bold text-[#0A2240]">
                 Key B2B Highlights
               </h2>
-              <ul className="mt-5 space-y-3.5">
+              <ul className="mt-5 space-y-4 sm:space-y-3.5">
                 {product.highlights.map((item) => (
                   <li
                     key={item}
-                    className="flex items-start gap-3 text-sm leading-relaxed text-slate-700"
+                    className="flex flex-col items-center gap-1.5 text-sm leading-relaxed text-slate-700 sm:flex-row sm:items-start sm:gap-3"
                   >
                     <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[#0088E0]" />
                     <span>{item}</span>
@@ -175,15 +175,15 @@ export default async function ProductDetailPage({
               </ul>
             </div>
 
-            <div className="rounded-3xl border border-[#EAE8E0] bg-[#FAF9F6] p-8">
+            <div className="rounded-3xl border border-[#EAE8E0] bg-[#FAF9F6] p-8 text-center sm:text-left">
               <h2 className="text-xl font-bold text-[#0A2240]">
                 Ideal Applications
               </h2>
-              <ul className="mt-5 space-y-3.5">
+              <ul className="mt-5 space-y-4 sm:space-y-3.5">
                 {product.applications.map((item) => (
                   <li
                     key={item}
-                    className="flex items-start gap-3 text-sm leading-relaxed text-slate-700"
+                    className="flex flex-col items-center gap-1.5 text-sm leading-relaxed text-slate-700 sm:flex-row sm:items-start sm:gap-3"
                   >
                     <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[#0088E0]" />
                     <span>{item}</span>

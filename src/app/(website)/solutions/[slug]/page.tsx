@@ -86,7 +86,7 @@ export default async function SolutionDetailPage({
           </Link>
 
           <div className="mt-8 grid grid-cols-1 items-center gap-12 lg:grid-cols-12">
-            <div className="lg:col-span-6">
+            <div className="text-center lg:col-span-6 lg:text-left">
               <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[#0088E0]">
                 {service.subtitle}
               </p>
@@ -96,7 +96,7 @@ export default async function SolutionDetailPage({
               <p className="mt-5 text-base leading-relaxed text-slate-700">
                 {service.description}
               </p>
-              <div className="mt-8">
+              <div className="mt-8 flex justify-center lg:justify-start">
                 <a
                   href="#quote-form"
                   className="inline-flex items-center gap-2 rounded-full bg-[#0088E0] px-7 py-3.5 text-sm font-semibold text-white transition-colors hover:bg-[#0073BE]"
@@ -126,15 +126,15 @@ export default async function SolutionDetailPage({
       <section className="bg-white py-16 lg:py-24">
         <div className="mx-auto max-w-7xl px-6 lg:px-8">
           <div className="grid grid-cols-1 gap-8 md:grid-cols-2">
-            <div className="rounded-3xl border border-[#EAE8E0] bg-[#FAF9F6] p-8">
+            <div className="rounded-3xl border border-[#EAE8E0] bg-[#FAF9F6] p-8 text-center sm:text-left">
               <h2 className="text-xl font-bold text-[#0A2240]">
                 Business &amp; Operational Benefits
               </h2>
-              <ul className="mt-5 space-y-3.5">
+              <ul className="mt-5 space-y-4 sm:space-y-3.5">
                 {service.benefits.map((b) => (
                   <li
                     key={b}
-                    className="flex items-start gap-3 text-sm leading-relaxed text-slate-700"
+                    className="flex flex-col items-center gap-1.5 text-sm leading-relaxed text-slate-700 sm:flex-row sm:items-start sm:gap-3"
                   >
                     <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[#0088E0]" />
                     <span>{b}</span>
@@ -143,15 +143,15 @@ export default async function SolutionDetailPage({
               </ul>
             </div>
 
-            <div className="rounded-3xl border border-[#EAE8E0] bg-[#FAF9F6] p-8">
+            <div className="rounded-3xl border border-[#EAE8E0] bg-[#FAF9F6] p-8 text-center sm:text-left">
               <h2 className="text-xl font-bold text-[#0A2240]">
                 Primary Applications
               </h2>
-              <ul className="mt-5 space-y-3.5">
+              <ul className="mt-5 space-y-4 sm:space-y-3.5">
                 {service.applications.map((app) => (
                   <li
                     key={app}
-                    className="flex items-start gap-3 text-sm leading-relaxed text-slate-700"
+                    className="flex flex-col items-center gap-1.5 text-sm leading-relaxed text-slate-700 sm:flex-row sm:items-start sm:gap-3"
                   >
                     <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[#0088E0]" />
                     <span>{app}</span>
