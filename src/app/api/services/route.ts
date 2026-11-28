@@ -6,6 +6,8 @@ import { getServices } from "@/services/content";
 import { SEED_SERVICES } from "@/data/seed";
 import { slugify } from "@/lib/utils";
 
+export const dynamic = "force-dynamic";
+
 export async function GET() {
   const services = await getServices();
   return NextResponse.json({ services });

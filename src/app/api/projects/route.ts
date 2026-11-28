@@ -4,6 +4,8 @@ import { projectSchema } from "@/lib/validations/schemas";
 import { getProjects } from "@/services/content";
 import { slugify } from "@/lib/utils";
 
+export const dynamic = "force-dynamic";
+
 export async function GET() {
   const projects = await getProjects();
   return NextResponse.json({ projects });

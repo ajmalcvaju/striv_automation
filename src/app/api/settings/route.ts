@@ -3,6 +3,8 @@ import { getFirebaseAdmin, verifyAdminRequest } from "@/lib/firebase/admin";
 import { siteSettingsSchema } from "@/lib/validations/schemas";
 import { getSiteSettings } from "@/services/content";
 
+export const dynamic = "force-dynamic";
+
 export async function GET() {
   const settings = await getSiteSettings();
   return NextResponse.json({ settings });

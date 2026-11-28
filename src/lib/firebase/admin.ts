@@ -30,11 +30,16 @@ export function getFirebaseAdmin(): {
     if (existing.length > 0) {
       adminApp = existing[0];
     } else {
+      const privateKey = (process.env.FIREBASE_ADMIN_PRIVATE_KEY || "")
+        .trim()
+        .replace(/^["']|["']$/g, "")
+        .replace(/\\n/g, "\n");
+
       adminApp = initializeApp({
         credential: cert({
-          projectId: process.env.FIREBASE_ADMIN_PROJECT_ID,
-          clientEmail: process.env.FIREBASE_ADMIN_CLIENT_EMAIL,
-          privateKey: process.env.FIREBASE_ADMIN_PRIVATE_KEY?.replace(/\\n/g, "\n"),
+          projectId: process.env.FIREBASE_ADMIN_PROJECT_ID?.trim(),
+          clientEmail: process.env.FIREBASE_ADMIN_CLIENT_EMAIL?.trim(),
+          privateKey,
         }),
       });
     }

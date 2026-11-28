@@ -67,6 +67,7 @@ export function AdminDashboardClient() {
 
   const [tab, setTab] = useState<AdminTab>("overview");
   const [loadingData, setLoadingData] = useState(false);
+  const [apiError, setApiError] = useState<string | null>(null);
   const [toast, setToast] = useState<string | null>(null);
 
   const [enquiries, setEnquiries] = useState<Enquiry[]>([]);
@@ -154,6 +155,7 @@ export function AdminDashboardClient() {
       const token = await user.getIdToken();
       return fetch(url, {
         ...init,
+        cache: "no-store",
         headers: {
           ...(init?.headers || {}),
           Authorization: `Bearer ${token}`,
@@ -167,19 +169,27 @@ export function AdminDashboardClient() {
   const loadAllData = useCallback(async () => {
     if (!user) return;
     setLoadingData(true);
+    setApiError(null);
     try {
       const [enqRes, prodRes, servRes, projRes, faqRes, mediaRes, setRes] =
         await Promise.all([
           authFetch("/api/enquiries"),
-          fetch("/api/products"),
-          fetch("/api/services"),
-          fetch("/api/projects"),
-          fetch("/api/faqs"),
+          fetch("/api/products", { cache: "no-store" }),
+          fetch("/api/services", { cache: "no-store" }),
+          fetch("/api/projects", { cache: "no-store" }),
+          fetch("/api/faqs", { cache: "no-store" }),
           authFetch("/api/media"),
-          fetch("/api/settings"),
+          fetch("/api/settings", { cache: "no-store" }),
         ]);
 
-      if (enqRes.ok) setEnquiries((await enqRes.json()).enquiries || []);
+      if (enqRes.ok) {
+        setEnquiries((await enqRes.json()).enquiries || []);
+      } else {
+        const errBody = await enqRes.json().catch(() => ({}));
+        setApiError(
+          `Admin API error (${enqRes.status}): ${errBody.error || "Check Vercel environment variables and ADMIN_ALLOWED_EMAILS."}`
+        );
+      }
       if (prodRes.ok) setProducts((await prodRes.json()).products || []);
       if (servRes.ok) setServices((await servRes.json()).services || []);
       if (projRes.ok) setProjects((await projRes.json()).projects || []);
@@ -188,6 +198,7 @@ export function AdminDashboardClient() {
       if (setRes.ok) setSettings((await setRes.json()).settings || null);
     } catch (err) {
       console.error("Failed loading admin data:", err);
+      setApiError("Failed to connect to admin API. Check server logs.");
       notify("Failed to load some admin datasets. Check Firebase Admin configuration.");
     } finally {
       setLoadingData(false);
@@ -481,6 +492,16 @@ export function AdminDashboardClient() {
         {toast && (
           <div className="fixed right-6 top-6 z-50 rounded-xl bg-[#0A2240] px-4 py-3 text-sm font-medium text-white shadow-lg">
             {toast}
+          </div>
+        )}
+
+        {apiError && (
+          <div className="mb-6 flex items-start gap-2.5 rounded-2xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-800">
+            <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-rose-600" />
+            <div>
+              <p className="font-semibold">Unable to fetch protected admin data</p>
+              <p className="mt-0.5 text-xs">{apiError}</p>
+            </div>
           </div>
         )}
 

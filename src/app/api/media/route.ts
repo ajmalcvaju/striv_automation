@@ -4,6 +4,8 @@ import { getCloudinary } from "@/lib/cloudinary/server";
 import { mediaCreateSchema } from "@/lib/validations/schemas";
 import { MediaAsset } from "@/types";
 
+export const dynamic = "force-dynamic";
+
 export async function GET(request: NextRequest) {
   const auth = await verifyAdminRequest(request);
   if (!auth.authorized) {

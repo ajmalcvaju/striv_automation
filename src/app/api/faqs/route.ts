@@ -5,6 +5,8 @@ import { faqSchema } from "@/lib/validations/schemas";
 import { getFaqs } from "@/services/content";
 import { SEED_FAQS } from "@/data/seed";
 
+export const dynamic = "force-dynamic";
+
 export async function GET() {
   const faqs = await getFaqs();
   return NextResponse.json({ faqs });
