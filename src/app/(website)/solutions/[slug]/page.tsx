@@ -86,7 +86,7 @@ export default async function SolutionDetailPage({
           </Link>
 
           <div className="mt-8 grid grid-cols-1 items-center gap-12 lg:grid-cols-12">
-            <div className="lg:col-span-6">
+            <div className="text-center lg:col-span-6 lg:text-left">
               <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[#0088E0]">
                 {service.subtitle}
               </p>
@@ -96,7 +96,7 @@ export default async function SolutionDetailPage({
               <p className="mt-5 text-base leading-relaxed text-slate-700">
                 {service.description}
               </p>
-              <div className="mt-8">
+              <div className="mt-8 flex justify-center lg:justify-start">
                 <a
                   href="#quote-form"
                   className="inline-flex items-center gap-2 rounded-full bg-[#0088E0] px-7 py-3.5 text-sm font-semibold text-white transition-colors hover:bg-[#0073BE]"
