@@ -102,7 +102,7 @@ export default async function ProductDetailPage({
               </div>
             </div>
 
-            <div className="lg:col-span-6">
+            <div className="text-center lg:col-span-6 lg:text-left">
               <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[#0088E0]">
                 {product.category}
               </p>
@@ -118,7 +118,7 @@ export default async function ProductDetailPage({
                   <p className="text-xs font-semibold uppercase tracking-[0.12em] text-slate-500">
                     Available Configurations
                   </p>
-                  <div className="mt-2.5 flex flex-wrap gap-2">
+                  <div className="mt-2.5 flex flex-wrap justify-center gap-2 lg:justify-start">
                     {product.variants.map((variant) => (
                       <span
                         key={variant}
@@ -131,7 +131,7 @@ export default async function ProductDetailPage({
                 </div>
               )}
 
-              <div className="mt-8 flex flex-wrap items-center gap-3.5">
+              <div className="mt-8 flex flex-wrap items-center justify-center gap-3.5 lg:justify-start">
                 <a
                   href="#quote-form"
                   className="inline-flex items-center gap-2 rounded-full bg-[#0088E0] px-7 py-3.5 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-[#0073BE]"
